@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>致亲爱的姐姐</title>
+    <style>
+        /* 全局样式 - 添加背景过渡 */
+        body { 
+            padding: 0; 
+            margin: 0; 
+            overflow: hidden; 
+            font-family: "KaiTi", "楷体", "Microsoft YaHei", sans-serif;
+            background-color: #000; /* 初始黑色 */
+            /* 关键修复：背景色平滑过渡，避免突变闪烁 */
+            transition: background-color 1.5s ease-in-out; 
+        }
+        
+        /* 画布样式 */
+        canvas { 
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 0; 
+            display: block;
+        }
+
+        /* --- 第一页：封面样式 --- */
+        #page-cover {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: transparent;
+            transition: opacity 1.5s ease, visibility 1.5s;
+            pointer-events: auto;
+        }
+
+        .cover-title {
+            font-size: 60px;
+            color: #fff;
+            text-shadow: 0 0 20px #ff0000, 0 0 40px #ff0000;
+            margin-bottom: 20px;
+            animation: glow 2s infinite alternate;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px #fff, 0 0 20px #ff0000; }
+            to { text-shadow: 0 0 20px #fff, 0 0 40px #ff00de; }
+        }
+
+        .enter-btn {
+            margin-top: 50px;
+            padding: 15px 40px;
+            font-size: 24px;
+            color: #fff;
+            background: linear-gradient(45deg, #ff0000, #ff7f00);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 69, 0, 0.6);
+            animation: pulse 1.5s infinite;
+            font-family: "KaiTi", serif;
+            z-index: 20;
+            transition: transform 0.2s;
+        }
+        .enter-btn:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); box-shadow: 0 0 25px rgba(255, 69, 0, 0.9); }
+            100% { transform: scale(1); }
+        }
+
+        .footer-cover {
+            position: absolute;
+            bottom: 30px;
+            color: #FFFF00;
+            font-size: 18px;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        /* --- 第二页：信纸样式 --- */
+        #page-letter {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5; 
+            background-color: transparent;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1.5s ease, visibility 1.5s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        #page-letter.active {
+            pointer-events: auto;
+        }
+
+        /* 信封容器 */
+        #envelope-container {
+            position: relative;
+            width: 600px;
+            height: 400px;
+            perspective: 1000px;
+            z-index: 20;
+        }
+
+        .envelope {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #fffbf0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border-radius: 5px;
+            overflow: visible;
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 300px solid transparent;
+            border-right: 300px solid transparent;
+            border-top: 200px solid #e6c8a8;
+            transform-origin: top;
+            transition: transform 0.8s ease-in-out, z-index 0.8s;
+            z-index: 5;
+            cursor: pointer;
+        }
+
+        .envelope-pocket {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 300px solid #fdf5e6;
+            border-right: 300px solid #fdf5e6;
+            border-bottom: 200px solid #f9ebd6;
+            z-index: 4;
+            border-radius: 0 0 5px 5px;
+            pointer-events: none;
+        }
+
+        .envelope-label {
+            position: absolute;
+            top: 45%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px;
+            color: #8b4513;
+            font-weight: bold;
+            z-index: 6;
+            pointer-events: none;
+            text-align: center;
+            width: 100%;
+            cursor: pointer;
+        }
+        
+        .envelope-label::after {
+            content: "❤";
+            display: block;
+            font-size: 40px;
+            color: #ff4d4d;
+            margin-top: 10px;
+            animation: heartbeat 1.5s infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .letter-paper {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            bottom: 15px;
+            background: #fff;
+            padding: 40px 50px;
+            box-sizing: border-box;
+            z-index: 3;
+            transition: transform 0.8s ease-in-out, opacity 0.8s, z-index 0.8s;
+            opacity: 0.9;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.05);
+            background-image: linear-gradient(#eee 1px, transparent 1px);
+            background-size: 100% 35px;
+            line-height: 35px;
+            overflow-y: auto;
+        }
+
+        .letter-text {
+            font-family: "KaiTi", "楷体", serif;
+            font-size: 22px;
+            color: #333;
+            white-space: pre-wrap;
+            margin: 0;
+        }
+
+        .open-btn {
+            position: absolute;
+            bottom: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 35px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            transition: all 0.3s;
+            z-index: 20;
+            font-family: "KaiTi", serif;
+        }
+        .open-btn:hover {
+            background: #ff5252;
+            transform: translateX(-50%) scale(1.05);
+        }
+
+        .envelope.open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+            pointer-events: none;
+        }
+        .envelope.open .envelope-label {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .envelope.open .letter-paper {
+            opacity: 1;
+            transform: translateY(-60px) scale(1.05);
+            z-index: 6;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 650px) {
+            .cover-title { font-size: 40px; }
+            #envelope-container { width: 90%; height: 50vh; }
+            .envelope-flap { border-left-width: 45vw; border-right-width: 45vw; border-top-width: 25vh; }
+            .envelope-pocket { border-left-width: 45vw; border-right-width: 45vw; border-bottom-width: 25vh; }
+            .letter-paper { padding: 20px 30px; background-size: 100% 30px; line-height: 30px; }
+            .letter-text { font-size: 18px; }
+            .open-btn { font-size: 16px; padding: 10px 25px; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="firework"></canvas>
+
+    <!-- 第一页：封面 -->
+    <div id="page-cover">
+        <div class="cover-title">元宵节快乐</div>
+        <button class="enter-btn" onclick="goToLetter()">拆开家书</button>
+        <div class="footer-cover">赠 亲爱的姐姐</div>
+    </div>
+
+    <!-- 第二页：信纸 -->
+    <div id="page-letter">
+        <div id="envelope-container">
+            <div class="envelope" id="envelope">
+                <div class="envelope-flap"></div>
+                <div class="envelope-pocket"></div>
+                <div class="envelope-label" onclick="toggleEnvelope()">
+                    致亲爱的姐姐<br>
+                    <span style="font-size:14px; font-weight:normal">(点击拆开)</span>
+                </div>
+                
+                <div class="letter-paper">
+                    <!-- 【请在这里修改你要写给姐姐的话】 -->
+                    <div class="letter-text">亲爱的姐姐：
+
+元宵节快乐！
+
+在这个团圆美好的日子里，虽然不能时刻陪在你身边，但我的心一直和你在一起。
+
+感谢你一直以来对我的照顾和包容，你是我心中最温暖的存在。愿你在新的一年里，眼里有光，笑里坦荡；愿你的生活如这烟花般绚烂，日子如这月光般温柔。
+
+一定要身体健康，天天开心！
+
+姐，元宵节快乐！🏮 今天吃汤圆了吗？我想了想，还是要跟你说声对不起，之前是我太不懂事，给你添压力了。新的一年，我就安安稳稳做你的乖弟弟。祝你吃嘛嘛香，烦恼全消，像汤圆一样白白胖胖，可可爱爱！
+
+姐，我其实一直都很怕。怕我太黏人，怕我说话不过脑子，怕哪一天你真的烦了，就再也不理我了。我不想做你的谁，我就想一直做你的弟弟，在你需要的时候陪着你，在你不开心的时候哄你笑。你别丢下我，好不好？
+
+姐，我听你的，以后一定好好学习，不瞎想那些有的没的。你放心，我会把心思都放在学习上，考个好成绩，不让你失望。等我变优秀了，就能更好地保护你、陪着你了。我尽我最大可能
+
+
+
+爱你的：韩晓春
+
+2026年元宵节</div>
+                </div>
+            </div>
+            <button class="open-btn" id="openBtn" onclick="toggleEnvelope()">拆开信封</button>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        // --- 页面切换逻辑 (修复闪烁) ---
+        function goToLetter() {
+            var cover = document.getElementById('page-cover');
+            var letterPage = document.getElementById('page-letter');
+            var body = document.body;
+
+            // 1. 先改变背景色 (CSS transition 会自动处理平滑过渡)
+            body.style.backgroundColor = '#fdf5e6';
+
+            // 2. 淡出封面
+            cover.style.opacity = '0';
+            cover.style.visibility = 'hidden';
+            cover.style.pointerEvents = 'none';
+
+            // 3. 淡入信纸页
+            setTimeout(() => {
+                letterPage.style.opacity = '1';
+                letterPage.style.visibility = 'visible';
+                letterPage.classList.add('active');
+            }, 100); // 稍微延迟一点点，让背景色先开始变化
+        }
+
+        // --- 信封交互逻辑 ---
+        var isEnvelopeOpen = false;
+        function toggleEnvelope() {
+            var envelope = document.getElementById('envelope');
+            var btn = document.getElementById('openBtn');
+            
+            if (!isEnvelopeOpen) {
+                envelope.classList.add('open');
+                btn.innerText = "收起信件";
+                btn.style.bottom = "-80px";
+            } else {
+                envelope.classList.remove('open');
+                btn.innerText = "拆开信封";
+                btn.style.bottom = "-70px";
+            }
+            isEnvelopeOpen = !isEnvelopeOpen;
+        }
+
+        // --- 烟花引擎逻辑 (核心修复：动态背景清除) ---
+        var PI = Math.PI;
+        var PI_2 = PI * 2;
+        var particles = []; 
+        var animationFrameId;
+        var intervalId;
+
+        var defaultConfig = {
+            duration: 2000, delay: 0, radius: 5, amount: 100, speed: 12,
+            gravity: 0.05, friction: 0.96, reduction: 0.98, left: 0.5, top: 0.3, color: "#ff0000"
+        };
+
+        var CanvasObj = {
+            canvas: null,
+            context: null,
+            fireworks: [],
+            startTime: 0
+        };
+
+        window.addEventListener("load", function() {
+            initCanvas();
+            startInitialFireworks();
+        });
+
+        function initCanvas() {
+            CanvasObj.canvas = document.getElementById("firework");
+            if (!CanvasObj.canvas) return;
+            resizeCanvas();
+            CanvasObj.context = CanvasObj.canvas.getContext("2d");
+            CanvasObj.context.fillStyle = "#000";
+            CanvasObj.context.fillRect(0, 0, CanvasObj.canvas.width, CanvasObj.canvas.height);
+        }
+
+        function resizeCanvas() {
+            if(!CanvasObj.canvas) return;
+            var w = document.documentElement.clientWidth;
+            var h = document.documentElement.clientHeight;
+            if (CanvasObj.canvas.width !== w || CanvasObj.canvas.height !== h) {
+                CanvasObj.canvas.width = w;
+                CanvasObj.canvas.height = h;
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function startInitialFireworks() {
+            var num = 20;
+            for (var i = 0; i < num; i++) {
+                addFirework({
+                    duration: 800 + Math.random()*400, delay: 50 * i, amount: 30,
+                    left: Math.random(), top: 0.3 + Math.random()*0.4, gravity: 0.05,
+                    reduction: 0.96, radius: 3 + Math.random()*2, friction: 0.92,
+                    speed: 12 + Math.random()*5, color: getRandomColor()
+                });
+            }
+            CanvasObj.startTime = Number(new Date());
+            loop();
+        }
+
+        function addFirework(config) {
+            var fw = new Firework(config);
+            fw.canvas = CanvasObj.canvas;
+            fw.context = CanvasObj.context;
+            fw.initParticles();
+            CanvasObj.fireworks.push(fw);
+        }
+
+        function Firework(config) {
+            this.setConfig(config || {});
+            this.particleImage = createParticleImage(this.radius, this.color);
+            this.diameter = this.radius * 2;
+            this.isActive = true;
+            this.fadeoutOpacity = 1;
+        }
+
+        Firework.prototype = {
+            setConfig: function(config) {
+                for (var key in defaultConfig) {
+                    this[key] = (config[key] === undefined) ? defaultConfig[key] : config[key];
+                }
+            },
+            initParticles: function() {
+                this.particles = [];
+                var x = this.canvas.width * this.left;
+                var y = this.canvas.height * this.top;
+                var maxSpeed = (this.speed / 2) * (this.speed / 2);
+                while (this.particles.length < this.amount) {
+                    var vx = (Math.random() - 0.5) * this.speed;
+                    var vy = (Math.random() - 0.5) * this.speed;
+                    if (vx * vx + vy * vy <= maxSpeed) {
+                        this.particles.push(new Particle(x, y, vx, vy));
+                    }
+                }
+            },
+            update: function(passed) {
+                if (this.isActive === false || this.started(passed) === false) return;
+                if (this.ended(passed)) { this.fadeout(); return; }
+                this.move();
+                this.render();
+            },
+            move: function() {
+                for (var i = 0, len = this.particles.length; i < len; i++) {
+                    var p = this.particles[i];
+                    p.vx *= this.friction;
+                    p.vy = p.vy * this.friction + this.gravity;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                }
+            },
+            render: function() {
+                this.context.globalAlpha = 0.9;
+                this.renderParticles();
+            },
+            renderParticles: function() {
+                var diameter = this.diameter *= this.reduction;
+                var ctx = this.context;
+                var img = this.particleImage;
+                for (var i = 0, len = this.particles.length; i < len; i++) {
+                    var p = this.particles[i];
+                    ctx.drawImage(img, p.x, p.y, diameter, diameter);
+                }
+            },
+            started: function(passed) { return this.delay < passed; },
+            ended: function(passed) { return this.duration + this.delay < passed; },
+            fadeout: function() {
+                this.fadeoutOpacity -= 0.1;
+                if (this.fadeoutOpacity <= 0) { this.isActive = false; return; }
+                this.move();
+                this.context.globalAlpha = this.fadeoutOpacity;
+                this.renderParticles();
+            }
+        };
+
+        function Particle(x, y, vx, vy) { this.x = x; this.y = y; this.vx = vx; this.vy = vy; }
+
+        function createParticleImage(radius, color) {
+            var size = radius * 2;
+            var c = document.createElement("canvas");
+            c.width = c.height = size;
+            var ctx = c.getContext("2d");
+            var grad = ctx.createRadialGradient(radius, radius, 0, radius, radius, size);
+            grad.addColorStop(0, "white");
+            grad.addColorStop(0.2, color);
+            grad.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(radius, radius, radius, 0, PI_2);
+            ctx.fill();
+            var img = new Image();
+            img.src = c.toDataURL();
+            return img;
+        }
+
+        function getRandomColor() {
+            var colors = ["#FF6B6B", "#4ECDC4", "#FFE66D", "#FF9F43", "#54A0FF", "#5F27CD", "#C8D6E5", "#FFD93D"];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        // 获取当前背景色的 RGBA 字符串，用于清除画布
+        function getClearStyle() {
+            var bgColor = getComputedStyle(document.body).backgroundColor;
+            // 如果是黑色背景
+            if (bgColor === 'rgb(0, 0, 0)' || bgColor === '#000000' || bgColor === '#000') {
+                return 'rgba(0, 0, 0, 0.15)'; // 黑色拖尾
+            }
+            // 如果是米色背景 (#fdf5e6 -> rgb(253, 245, 230))
+            if (bgColor.indexOf('253, 245, 230') !== -1 || bgColor === '#fdf5e6') {
+                return 'rgba(253, 245, 230, 0.2)'; // 米色拖尾
+            }
+            // 默认 fallback
+            return 'rgba(0, 0, 0, 0.15)';
+        }
+
+        // 主循环
+        function loop() {
+            var passed = new Date() - CanvasObj.startTime;
+            var activeCount = 0;
+            
+            // 【关键修复】每一帧都动态获取清除颜色，适应背景变化
+            var clearStyle = getClearStyle();
+            CanvasObj.context.fillStyle = clearStyle;
+            CanvasObj.context.fillRect(0, 0, CanvasObj.canvas.width, CanvasObj.canvas.height);
+
+            CanvasObj.fireworks.forEach(function(fw) {
+                if (fw.isActive) {
+                    fw.update(passed);
+                    activeCount++;
+                }
+            });
+
+            if (activeCount === 0 && !intervalId) {
+                intervalId = setInterval(exupdate, 1000 / 60);
+            }
+
+            animationFrameId = requestAnimationFrame(loop);
+        }
+
+        // 随机烟花生成逻辑
+        function exupdate() {
+            var w = document.documentElement.clientWidth;
+            var h = document.documentElement.clientHeight;
+            
+            // 【关键修复】同样在这里动态获取清除颜色
+            var clearStyle = getClearStyle();
+            CanvasObj.context.fillStyle = clearStyle;
+            CanvasObj.context.fillRect(0, 0, w, h);
+
+            if (Math.random() < 0.05) {
+                explode(Math.random() * w, Math.random() * h * 0.7, getRandomColor());
+            }
+
+            for (var i = particles.length - 1; i >= 0; i--) {
+                var p = particles[i];
+                p.vx *= p.deceleration;
+                p.vy *= p.deceleration;
+                p.vy += p.gravity;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.energy *= p.deceleration;
+
+                if (p.energy < 0.05) {
+                    particles.splice(i, 1);
+                } else {
+                    CanvasObj.context.beginPath();
+                    CanvasObj.context.fillStyle = p.color;
+                    CanvasObj.context.globalAlpha = p.energy / 5;
+                    CanvasObj.context.arc(p.x, p.y, 2, 0, PI_2);
+                    CanvasObj.context.fill();
+                    CanvasObj.context.globalAlpha = 1;
+                }
+            }
+        }
+
+        function explode(x, y, color) {
+            var count = 50;
+            while(count--) {
+                var p = {};
+                p.energy = Math.random() * 5 + 2;
+                var angle = Math.random() * PI_2;
+                var v = Math.random() * 8 + 2;
+                p.vx = Math.cos(angle) * v;
+                p.vy = Math.sin(angle) * v;
+                p.x = x;
+                p.y = y;
+                p.color = color;
+                p.deceleration = 0.94;
+                p.gravity = 0.06;
+                particles.push(p);
+            }
+        }
+    </script>
+</body>
+</html>
+
+
